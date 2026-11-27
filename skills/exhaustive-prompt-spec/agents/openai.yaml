@@ -1,0 +1,3 @@
+interface:
+  display_name: "Exhaustive Prompt Spec"
+  short_description: "Turn app ideas into complete build specs."

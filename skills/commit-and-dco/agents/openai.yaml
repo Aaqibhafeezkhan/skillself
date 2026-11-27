@@ -1,0 +1,3 @@
+interface:
+  display_name: "Commit and DCO"
+  short_description: "Create signed conventional commits."
