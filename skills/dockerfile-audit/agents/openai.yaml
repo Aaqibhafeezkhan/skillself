@@ -1,0 +1,3 @@
+interface:
+  display_name: "Dockerfile Audit"
+  short_description: "Find Dockerfile hardening issues."

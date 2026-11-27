@@ -1,0 +1,3 @@
+interface:
+  display_name: Codebase Review
+  short_description: Reviews Django, React and Spring Boot code against focused checklists.

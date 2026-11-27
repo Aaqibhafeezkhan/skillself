@@ -1,0 +1,3 @@
+interface:
+  display_name: API Design Review
+  short_description: Scores REST API contracts and orders actionable design findings.
