@@ -1,0 +1,3 @@
+interface:
+  display_name: "React Component Spec"
+  short_description: "Specify accessible typed React components."

@@ -1,0 +1,3 @@
+interface:
+  display_name: "Test Plan Writer"
+  short_description: "Create traceable test scenarios."

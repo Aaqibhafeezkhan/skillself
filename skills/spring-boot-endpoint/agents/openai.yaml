@@ -1,0 +1,3 @@
+interface:
+  display_name: "Spring Boot Endpoint"
+  short_description: "Generate a layered Spring Boot feature."

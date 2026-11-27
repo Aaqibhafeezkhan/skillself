@@ -1,0 +1,3 @@
+interface:
+  display_name: "Django App Scaffold"
+  short_description: "Generate complete Django REST app slices."

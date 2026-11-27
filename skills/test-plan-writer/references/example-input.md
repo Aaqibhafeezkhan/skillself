@@ -1,0 +1,22 @@
+Feature: POST /api/v1/orders
+- Requires authenticated user.
+- Customer ID must match the user's customer account.
+- At least one line item is required.
+- Quantity must be an integer >= 1.
+- Product must exist and be active.
+- Same Idempotency-Key and same request body returns the original order.
+- Same key with different request body returns 409.
+- Database write is atomic.
+- Success returns 201 and order identifier.
+- Request body uses JSON.
+- `customerId` is a UUID.
+- `productId` is a UUID.
+- `quantity` is an integer.
+- Product unit price comes from the product repository.
+- An inactive product cannot be purchased.
+- A missing product returns 404.
+- Authorization failure does not write to the database.
+- Duplicate key with identical content returns the original identifier.
+- Changed payload with an existing key returns 409.
+- Retry must not create a second order or duplicate items.
+- The endpoint returns a stable validation error shape.
