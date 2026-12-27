@@ -1,0 +1,50 @@
+name: Bug report
+description: Report a reproducible problem with a Skillself skill or utility.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Search existing issues first. Do not include secrets, private repository code, personal data, or unredacted logs."
+  - type: input
+    id: skill
+    attributes:
+      label: Skill or utility
+      description: Name the skill folder or script involved.
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: Target agent or environment
+      description: Codex, Claude Code, Python version, operating system, or other relevant environment.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include the activation request or command with sensitive details removed.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Sanitized diagnostics
+      description: Optional. Remove tokens, private paths, repository code, and personal information.
