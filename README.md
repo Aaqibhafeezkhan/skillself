@@ -117,6 +117,10 @@ The GitHub Actions validator is **manual-only**. It does not run on pushes or pu
 
 Report suspected vulnerabilities privately using the process in [SECURITY.md](SECURITY.md). Do not publish exploitable details in a public issue.
 
+## Community standards
+
+Participation in project issues and pull requests is governed by the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## License
 
 This repository is licensed under the MIT License. See [LICENSE](LICENSE).
