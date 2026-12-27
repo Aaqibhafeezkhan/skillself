@@ -12,3 +12,6 @@ contact_links:
   - name: Code of Conduct
     url: https://github.com/Aaqibhafeezkhan/skillself/blob/main/CODE_OF_CONDUCT.md
     about: Read the community expectations for participating in this repository.
+  - name: Support
+    url: https://github.com/Aaqibhafeezkhan/skillself/blob/main/SUPPORT.md
+    about: Find the right place to ask for usage help or report a problem.

@@ -121,6 +121,10 @@ Report suspected vulnerabilities privately using the process in [SECURITY.md](SE
 
 Participation in project issues and pull requests is governed by the [Code of Conduct](CODE_OF_CONDUCT.md).
 
+## Support
+
+For installation, usage, and troubleshooting guidance, read [SUPPORT.md](SUPPORT.md). Vulnerability reports belong in the private channel described by [SECURITY.md](SECURITY.md).
+
 ## License
 
 This repository is licensed under the MIT License. See [LICENSE](LICENSE).
