@@ -6,3 +6,6 @@ contact_links:
   - name: Contribution guide
     url: https://github.com/Aaqibhafeezkhan/skillself/blob/main/CONTRIBUTING.md
     about: Read the contribution requirements before opening a pull request.
+  - name: Security policy
+    url: https://github.com/Aaqibhafeezkhan/skillself/blob/main/SECURITY.md
+    about: Report vulnerabilities privately using the security policy.
