@@ -85,7 +85,7 @@ python3 scripts/validate_skills.py
 python3 -m unittest discover -s tests
 ```
 
-The validator checks all 16 required folders, frontmatter, agent metadata, required references, links and named files. The tests use Python's standard library and create fixtures in temporary directories.
+The validator checks all 16 required folders, frontmatter, agent metadata, required references, links and named files. It also parses the Skill catalog table above and reports missing, duplicate, stale or malformed entries, links to non-existent folders and skill folders missing from the catalog, so the catalog must list every maintained skill exactly once with a link to its folder. The tests use Python's standard library and create fixtures in temporary directories.
 
 Run the four skill-specific utilities directly:
 
@@ -104,8 +104,9 @@ The Dockerfile linter, secret scanner and DCO checker return a non-zero status w
 2. Add `agents/openai.yaml` with the interface display name and short description.
 3. Add the three required reference files with five activation phrases, three near misses and a complete input/output pair.
 4. Add only the reference files and scripts required by the skill, and link to them from `SKILL.md`.
-5. Keep procedures numbered, ask for missing required inputs, state an exact output format and include three common mistakes to avoid.
-6. Run the validator, full test suite and every skill-specific utility against its documented input.
+5. Add the skill to the Skill catalog table with a link to its folder.
+6. Keep procedures numbered, ask for missing required inputs, state an exact output format and include three common mistakes to avoid.
+7. Run the validator, full test suite and every skill-specific utility against its documented input.
 
 ## Contributing
 
