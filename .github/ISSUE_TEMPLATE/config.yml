@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: README and skill catalogue
+    url: https://github.com/Aaqibhafeezkhan/skillself#skill-catalog
+    about: Browse the skills and their installation instructions.
+  - name: Contribution guide
+    url: https://github.com/Aaqibhafeezkhan/skillself/blob/main/CONTRIBUTING.md
+    about: Read the contribution requirements before opening a pull request.

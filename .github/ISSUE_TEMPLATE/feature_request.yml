@@ -1,0 +1,30 @@
+name: Feature request
+description: Suggest an improvement to the Skillself skill collection or utilities.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: "Search existing issues first. Describe the user problem and expected result."
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe the expected input, output, and workflow.
+    validations:
+      required: true
+  - type: input
+    id: category
+    attributes:
+      label: Related skill or category
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Compatibility or maintenance considerations
+      description: Optional. Mention Codex/Claude Code compatibility, standard-library constraints, or other relevant considerations.

@@ -107,6 +107,12 @@ The Dockerfile linter, secret scanner and DCO checker return a non-zero status w
 5. Keep procedures numbered, ask for missing required inputs, state an exact output format and include three common mistakes to avoid.
 6. Run the validator, full test suite and every skill-specific utility against its documented input.
 
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing a skill or utility. Run the repository validator, unit tests, and the utilities affected by your change before opening a pull request.
+
+The GitHub Actions validator is **manual-only**. It does not run on pushes or pull requests. To run it, open **Actions → Validate skills → Run workflow** and select `main`.
+
 ## License
 
 This repository is licensed under the MIT License. See [LICENSE](LICENSE).
