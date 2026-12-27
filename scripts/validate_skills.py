@@ -24,6 +24,10 @@ REQUIRED_SKILLS = {
 NAME_PATTERN = re.compile(r"^[a-z0-9-]{1,64}$")
 LINK_PATTERN = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 PATH_PATTERN = re.compile(r"\b(?:scripts|references)/[A-Za-z0-9_./-]+")
+CATALOG_HEADING_PATTERN = re.compile(r"^##\s+Skill catalo(?:g|gue)\s*$", re.IGNORECASE)
+CATALOG_NAME_PATTERN = re.compile(r"^`([a-z0-9-]{1,64})`$")
+CATALOG_LINK_PATTERN = re.compile(r"^\[([^\]]+)\]\(([^)\s]+)\)$")
+TABLE_SEPARATOR_PATTERN = re.compile(r"^:?-{3,}:?$")
 
 
 def parse_frontmatter(text):
@@ -103,6 +107,71 @@ def validate_skill_dir(skill_dir):
     return errors
 
 
+def parse_readme_catalogue(text):
+    lines = text.splitlines()
+    start = None
+    for index, line in enumerate(lines):
+        if CATALOG_HEADING_PATTERN.match(line.strip()):
+            start = index + 1
+            break
+    if start is None:
+        return None, ["missing Skill catalog section in README.md"]
+    entries = []
+    errors = []
+    for line in lines[start:]:
+        stripped = line.strip()
+        if stripped.startswith("## "):
+            break
+        if not stripped.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in stripped.strip("|").split("|")]
+        if [cell.lower() for cell in cells] == ["name", "category", "description", "folder"]:
+            continue
+        if cells and all(TABLE_SEPARATOR_PATTERN.match(cell) for cell in cells):
+            continue
+        if len(cells) < 4:
+            errors.append("malformed catalogue entry: " + stripped)
+            continue
+        name_match = CATALOG_NAME_PATTERN.match(cells[0])
+        link_match = CATALOG_LINK_PATTERN.match(cells[-1])
+        if not name_match or not link_match:
+            errors.append("malformed catalogue entry: " + stripped)
+            continue
+        entries.append((name_match.group(1), link_match.group(1), link_match.group(2)))
+    if not entries and not errors:
+        errors.append("Skill catalog section in README.md contains no entries")
+    return entries, errors
+
+
+def validate_readme_catalogue(root, expected_names, existing_names=None):
+    readme = root / "README.md"
+    if not readme.is_file():
+        return ["missing README.md"]
+    entries, errors = parse_readme_catalogue(readme.read_text(encoding="utf-8"))
+    if entries is None:
+        return errors
+    if existing_names is None:
+        existing_names = expected_names
+    listed = [name for name, _text, _target in entries]
+    listed_set = set(listed)
+    for name in sorted(listed_set):
+        if listed.count(name) > 1:
+            errors.append("duplicate catalogue entry for skill: " + name)
+    for name in sorted(expected_names - listed_set):
+        errors.append("missing catalogue entry for skill: " + name)
+    for name in sorted(existing_names - listed_set - expected_names):
+        errors.append("unlisted skill folder: " + name)
+    for name in sorted(listed_set - expected_names - existing_names):
+        errors.append("stale catalogue entry for unknown skill: " + name)
+    for name, link_text, target in entries:
+        expected_target = "skills/" + name
+        if link_text.rstrip("/") != expected_target or target.rstrip("/") != expected_target:
+            errors.append("catalogue entry for " + name + " must link to " + expected_target + "/, not " + target)
+        elif not (root / target).is_dir():
+            errors.append("catalogue entry for " + name + " links to non-existent folder: " + target)
+    return errors
+
+
 def validate_repository(root, skills_so_far=False):
     skills_root = root / "skills"
     if not skills_root.is_dir():
@@ -120,6 +189,8 @@ def validate_repository(root, skills_so_far=False):
             results.append((skill_dir.name, ["unexpected skill folder is not in the catalogue"]))
         else:
             results.append((skill_dir.name, validate_skill_dir(skill_dir)))
+    existing_names = {path.name for path in existing}
+    results.append(("README", validate_readme_catalogue(root, required, existing_names)))
     return results
 
 

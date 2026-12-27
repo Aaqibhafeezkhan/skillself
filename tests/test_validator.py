@@ -34,6 +34,87 @@ class ValidatorTests(unittest.TestCase):
             skill.mkdir(parents=True)
             self.assertIn("missing SKILL.md", MODULE.validate_skill_dir(skill))
 
+    def catalogue_row(self, name, target=None):
+        target = target or "skills/" + name + "/"
+        return "| `" + name + "` | Review | Reviews indexes. | [skills/" + name + "](" + target + ") |"
+
+    def make_catalogue(self, root, rows, folders=()):
+        for name in folders:
+            (root / "skills" / name).mkdir(parents=True)
+        lines = ["## Skill catalog", "", "| name | category | description | folder |", "|---|---|---|---|"]
+        lines.extend(rows)
+        lines.extend(["", "## Install", ""])
+        (root / "README.md").write_text("\n".join(lines), encoding="utf-8")
+
+    def test_correct_catalogue_passes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_catalogue(root, [self.catalogue_row("database-index-review")], ["database-index-review"])
+            self.assertEqual(MODULE.validate_readme_catalogue(root, {"database-index-review"}), [])
+
+    def test_missing_catalogue_entry_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_catalogue(root, [self.catalogue_row("database-index-review")], ["database-index-review", "query-plan-review"])
+            errors = MODULE.validate_readme_catalogue(root, {"database-index-review", "query-plan-review"})
+            self.assertIn("missing catalogue entry for skill: query-plan-review", errors)
+
+    def test_duplicate_catalogue_entry_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            row = self.catalogue_row("database-index-review")
+            self.make_catalogue(root, [row, row], ["database-index-review"])
+            errors = MODULE.validate_readme_catalogue(root, {"database-index-review"})
+            self.assertIn("duplicate catalogue entry for skill: database-index-review", errors)
+
+    def test_catalogue_link_to_non_existent_folder_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_catalogue(root, [self.catalogue_row("database-index-review")])
+            errors = MODULE.validate_readme_catalogue(root, {"database-index-review"})
+            self.assertTrue(any("links to non-existent folder" in item for item in errors))
+
+    def test_catalogue_link_to_wrong_folder_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_catalogue(root, [self.catalogue_row("database-index-review", "skills/query-plan-review/")], ["database-index-review", "query-plan-review"])
+            errors = MODULE.validate_readme_catalogue(root, {"database-index-review"}, {"database-index-review"})
+            self.assertTrue(any("must link to skills/database-index-review/" in item for item in errors))
+
+    def test_unlisted_skill_folder_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_catalogue(root, [self.catalogue_row("database-index-review")], ["database-index-review", "query-plan-review"])
+            errors = MODULE.validate_readme_catalogue(root, {"database-index-review"}, {"database-index-review", "query-plan-review"})
+            self.assertIn("unlisted skill folder: query-plan-review", errors)
+
+    def test_stale_catalogue_entry_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            rows = [self.catalogue_row("database-index-review"), self.catalogue_row("retired-review")]
+            self.make_catalogue(root, rows, ["database-index-review"])
+            errors = MODULE.validate_readme_catalogue(root, {"database-index-review"}, {"database-index-review"})
+            self.assertIn("stale catalogue entry for unknown skill: retired-review", errors)
+
+    def test_malformed_catalogue_entry_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_catalogue(root, ["| database-index-review | Review | Reviews indexes. | skills/database-index-review |"], ["database-index-review"])
+            errors = MODULE.validate_readme_catalogue(root, {"database-index-review"})
+            self.assertTrue(any(item.startswith("malformed catalogue entry:") for item in errors))
+
+    def test_missing_catalogue_section_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "README.md").write_text("## Install\n", encoding="utf-8")
+            errors = MODULE.validate_readme_catalogue(root, {"database-index-review"})
+            self.assertIn("missing Skill catalog section in README.md", errors)
+
+    def test_missing_readme_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            errors = MODULE.validate_readme_catalogue(Path(directory), {"database-index-review"})
+            self.assertEqual(errors, ["missing README.md"])
+
     def test_extra_frontmatter_key_fails(self):
         with tempfile.TemporaryDirectory() as directory:
             skill = self.make_skill(Path(directory))
