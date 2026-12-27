@@ -9,3 +9,6 @@ contact_links:
   - name: Security policy
     url: https://github.com/Aaqibhafeezkhan/skillself/blob/main/SECURITY.md
     about: Report vulnerabilities privately using the security policy.
+  - name: Code of Conduct
+    url: https://github.com/Aaqibhafeezkhan/skillself/blob/main/CODE_OF_CONDUCT.md
+    about: Read the community expectations for participating in this repository.
