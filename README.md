@@ -113,6 +113,10 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing a skill or utility. Run 
 
 The GitHub Actions validator is **manual-only**. It does not run on pushes or pull requests. To run it, open **Actions → Validate skills → Run workflow** and select `main`.
 
+## Security
+
+Report suspected vulnerabilities privately using the process in [SECURITY.md](SECURITY.md). Do not publish exploitable details in a public issue.
+
 ## License
 
 This repository is licensed under the MIT License. See [LICENSE](LICENSE).
