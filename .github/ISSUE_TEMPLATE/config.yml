@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: GitHub Discussions
+    url: https://github.com/Aaqibhafeezkhan/skillself/discussions
+    about: Ask usage questions, share examples, and propose ideas.
   - name: README and skill catalogue
     url: https://github.com/Aaqibhafeezkhan/skillself#skill-catalog
     about: Browse the skills and their installation instructions.
