@@ -13,11 +13,15 @@ SPEC.loader.exec_module(MODULE)
 
 
 class InstallerTests(unittest.TestCase):
-    def make_source(self, directory):
+    def make_source(self, directory, skill_names=("pr-review-table",)):
         root = Path(directory) / "source"
-        skill = root / "skills" / "pr-review-table"
-        skill.mkdir(parents=True)
-        (skill / "SKILL.md").write_text("---\nname: pr-review-table\ndescription: Reviews a supplied pull request diff.\n---\n", encoding="utf-8")
+        for name in skill_names:
+            skill = root / "skills" / name
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md").write_text(
+                f"---\nname: {name}\ndescription: Reviews a supplied pull request diff.\n---\n",
+                encoding="utf-8",
+            )
         return root
 
     def test_dry_run_lists_codex_destination(self):
@@ -42,6 +46,120 @@ class InstallerTests(unittest.TestCase):
             actions, errors = MODULE.install_skills(["unknown-skill"], ["codex"], "repo", Path(directory), Path(directory), True, False, source_root=source)
             self.assertFalse(actions)
             self.assertEqual(errors, ["unknown skill: unknown-skill"])
+
+
+
+
+    def test_both_targets_preflight_codex_only_conflict(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = self.make_source(directory)
+            codex = Path(directory) / ".agents" / "skills" / "pr-review-table"
+            codex.mkdir(parents=True)
+            (codex / "existing.txt").write_text("keep", encoding="utf-8")
+
+            actions, errors = MODULE.install_skills(
+                ["pr-review-table"], ["codex", "claude"], "repo",
+                Path(directory), Path(directory), False, False, source_root=source,
+            )
+
+            claude = Path(directory) / ".claude" / "skills" / "pr-review-table"
+            self.assertEqual(len(errors), 1)
+            self.assertIn(str(codex), errors[0])
+            self.assertEqual(actions, ["REFUSED " + str(codex)])
+            self.assertTrue((codex / "existing.txt").exists())
+            self.assertFalse(claude.exists())
+
+    def test_both_targets_preflight_claude_only_conflict(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = self.make_source(directory)
+            claude = Path(directory) / ".claude" / "skills" / "pr-review-table"
+            claude.mkdir(parents=True)
+            (claude / "existing.txt").write_text("keep", encoding="utf-8")
+
+            actions, errors = MODULE.install_skills(
+                ["pr-review-table"], ["codex", "claude"], "repo",
+                Path(directory), Path(directory), False, False, source_root=source,
+            )
+
+            codex = Path(directory) / ".agents" / "skills" / "pr-review-table"
+            self.assertEqual(len(errors), 1)
+            self.assertIn(str(claude), errors[0])
+            self.assertEqual(actions, ["REFUSED " + str(claude)])
+            self.assertTrue((claude / "existing.txt").exists())
+            self.assertFalse(codex.exists())
+
+    def test_both_targets_report_every_conflict_before_writing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = self.make_source(directory)
+            codex = Path(directory) / ".agents" / "skills" / "pr-review-table"
+            claude = Path(directory) / ".claude" / "skills" / "pr-review-table"
+            codex.mkdir(parents=True)
+            claude.mkdir(parents=True)
+
+            actions, errors = MODULE.install_skills(
+                ["pr-review-table"], ["codex", "claude"], "repo",
+                Path(directory), Path(directory), False, False, source_root=source,
+            )
+
+            self.assertEqual(len(errors), 2)
+            self.assertIn(str(codex), errors[0])
+            self.assertIn(str(claude), errors[1])
+            self.assertEqual(actions, ["REFUSED " + str(codex), "REFUSED " + str(claude)])
+
+    def test_clean_both_target_install_writes_to_both_destinations(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = self.make_source(directory)
+            actions, errors = MODULE.install_skills(
+                ["pr-review-table"], ["codex", "claude"], "repo",
+                Path(directory), Path(directory), False, False, source_root=source,
+            )
+
+            self.assertFalse(errors)
+            self.assertEqual(len(actions), 2)
+            self.assertEqual(
+                (Path(directory) / ".agents" / "skills" / "pr-review-table" / "SKILL.md").read_text(encoding="utf-8"),
+                (source / "skills" / "pr-review-table" / "SKILL.md").read_text(encoding="utf-8"),
+            )
+            self.assertTrue((Path(directory) / ".claude" / "skills" / "pr-review-table" / "SKILL.md").exists())
+
+    def test_force_replaces_existing_both_target_destinations(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = self.make_source(directory)
+            for parent in [".agents", ".claude"]:
+                destination = Path(directory) / parent / "skills" / "pr-review-table"
+                destination.mkdir(parents=True)
+                (destination / "old.txt").write_text("old", encoding="utf-8")
+
+            actions, errors = MODULE.install_skills(
+                ["pr-review-table"], ["codex", "claude"], "repo",
+                Path(directory), Path(directory), False, True, source_root=source,
+            )
+
+            self.assertFalse(errors)
+            self.assertEqual(len(actions), 2)
+            for parent in [".agents", ".claude"]:
+                destination = Path(directory) / parent / "skills" / "pr-review-table"
+                self.assertFalse((destination / "old.txt").exists())
+                self.assertTrue((destination / "SKILL.md").exists())
+
+    def test_single_target_keeps_existing_partial_install_behavior(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = self.make_source(directory, ("pr-review-table", "natural-writing"))
+            conflict = Path(directory) / ".agents" / "skills" / "pr-review-table"
+            conflict.mkdir(parents=True)
+            (conflict / "existing.txt").write_text("keep", encoding="utf-8")
+
+            actions, errors = MODULE.install_skills(
+                ["pr-review-table", "natural-writing"], ["codex"], "repo",
+                Path(directory), Path(directory), False, False, source_root=source,
+            )
+
+            installed = Path(directory) / ".agents" / "skills" / "natural-writing"
+            self.assertEqual(len(errors), 1)
+            self.assertEqual(actions[0], "REFUSED " + str(conflict))
+            self.assertEqual(actions[1], "INSTALLED " + str(installed))
+            self.assertTrue((conflict / "existing.txt").exists())
+            self.assertTrue((installed / "SKILL.md").exists())
 
 
 if __name__ == "__main__":

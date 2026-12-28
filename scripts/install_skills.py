@@ -24,30 +24,44 @@ def install_skills(skill_names, targets, scope, dest_root, home_root, dry_run, f
     if errors:
         return [], errors
     actions = []
+    destinations = []
     for target in targets:
         parent, child = TARGETS[target]
         base = dest_root if scope == "repo" else home_root
         destination_root = base / parent / child
         for name in skill_names:
-            source = source_root / "skills" / name
-            destination = destination_root / name
-            if destination.exists() and not force:
+            destinations.append((
+                source_root / "skills" / name,
+                destination_root / name,
+                destination_root,
+            ))
+
+    if len(targets) > 1 and not force:
+        conflicts = [(source, destination, root) for source, destination, root in destinations if destination.exists()]
+        if conflicts:
+            for _, destination, _ in conflicts:
                 errors.append("refused existing skill: " + str(destination))
                 actions.append("REFUSED " + str(destination))
-                continue
-            if dry_run:
-                action = "WOULD-REPLACE " if destination.exists() else "WOULD-INSTALL "
-                actions.append(action + str(destination))
-                continue
-            try:
-                destination_root.mkdir(parents=True, exist_ok=True)
-                if destination.exists():
-                    shutil.rmtree(destination)
-                shutil.copytree(source, destination)
-                actions.append("INSTALLED " + str(destination))
-            except OSError as exc:
-                errors.append("install failed for " + str(destination) + ": " + str(exc))
-                actions.append("FAILED " + str(destination))
+            return actions, errors
+
+    for source, destination, destination_root in destinations:
+        if destination.exists() and not force:
+            errors.append("refused existing skill: " + str(destination))
+            actions.append("REFUSED " + str(destination))
+            continue
+        if dry_run:
+            action = "WOULD-REPLACE " if destination.exists() else "WOULD-INSTALL "
+            actions.append(action + str(destination))
+            continue
+        try:
+            destination_root.mkdir(parents=True, exist_ok=True)
+            if destination.exists():
+                shutil.rmtree(destination)
+            shutil.copytree(source, destination)
+            actions.append("INSTALLED " + str(destination))
+        except OSError as exc:
+            errors.append("install failed for " + str(destination) + ": " + str(exc))
+            actions.append("FAILED " + str(destination))
     return actions, errors
 
 
