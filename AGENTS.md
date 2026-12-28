@@ -27,6 +27,10 @@ Give each skill exactly two frontmatter keys: `name` and `description`. Keep the
 
 Use Python 3 standard library only. Keep every file complete and newline-terminated. Do not add code comments, icons, emoji, placeholders, unfinished-work markers, sample data named `foo`, `bar` or `example`, empty folders or unlisted files. Never claim an audit or test passed without running it.
 
+# Reference file format
+
+`references/trigger-tests.md` has an activation section headed `## Activation phrases` (the earlier `# Trigger tests` title with `## Should activate` is also accepted) containing at least five numbered or bulleted items, and a `## Near misses` section containing at least three items. Each item is a quoted phrase with its reason. `references/example-input.md` and `references/example-output.md` each contain at least one substantive line that is not a heading or code fence. The validator checks these sections, item counts and example content for every skill.
+
 # Definition of done
 
 The validator passes, the full test suite passes, every skill-specific script runs against its documented input, the README catalog links to all 16 folders, installer dry runs work for every target and scope, there are no code comments or emoji, and each commit has a matching sign-off.
