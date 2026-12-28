@@ -3,6 +3,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.dont_write_bytecode = True
 
@@ -160,6 +161,87 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(actions[1], "INSTALLED " + str(installed))
             self.assertTrue((conflict / "existing.txt").exists())
             self.assertTrue((installed / "SKILL.md").exists())
+
+    def make_existing(self, directory, parent=".agents"):
+        destination = Path(directory) / parent / "skills" / "pr-review-table"
+        destination.mkdir(parents=True)
+        (destination / "old.txt").write_text("old", encoding="utf-8")
+        return destination
+
+    def force_install(self, directory, targets):
+        source = self.make_source(directory)
+        return MODULE.install_skills(
+            ["pr-review-table"], targets, "repo",
+            Path(directory), Path(directory), False, True, source_root=source,
+        )
+
+    def test_replacement_leaves_only_the_skill(self):
+        with tempfile.TemporaryDirectory() as directory:
+            destination = self.make_existing(directory)
+            _, errors = self.force_install(directory, ["codex"])
+            self.assertFalse(errors)
+            self.assertEqual([path.name for path in destination.iterdir()], ["SKILL.md"])
+            self.assertEqual(list(destination.parent.iterdir()), [destination])
+
+    def test_copy_failure_keeps_previous_skill_and_other_target_installs(self):
+        copytree = MODULE.shutil.copytree
+
+        def fail_for_codex(source, target):
+            copytree(source, target)
+            if ".agents" in Path(target).parts:
+                raise OSError("disk full")
+
+        with tempfile.TemporaryDirectory() as directory:
+            codex = self.make_existing(directory)
+            claude = self.make_existing(directory, ".claude")
+            with mock.patch.object(MODULE.shutil, "copytree", side_effect=fail_for_codex):
+                actions, errors = self.force_install(directory, ["codex", "claude"])
+            self.assertEqual(actions, ["FAILED " + str(codex), "INSTALLED " + str(claude)])
+            self.assertEqual(errors, ["install failed for " + str(codex) + ": disk full"])
+            self.assertEqual([path.name for path in codex.iterdir()], ["old.txt"])
+            self.assertEqual([path.name for path in claude.iterdir()], ["SKILL.md"])
+            self.assertEqual(list(codex.parent.iterdir()), [codex])
+            self.assertEqual(list(claude.parent.iterdir()), [claude])
+
+    def test_copy_failure_of_a_new_skill_leaves_nothing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with mock.patch.object(MODULE.shutil, "copytree", side_effect=OSError("disk full")):
+                _, errors = self.force_install(directory, ["codex"])
+            self.assertEqual(len(errors), 1)
+            self.assertEqual(list((Path(directory) / ".agents" / "skills").iterdir()), [])
+
+    def test_swap_failure_restores_previous_skill(self):
+        rename = Path.rename
+
+        def fail_for_staged(path, target):
+            if path.name == "staged":
+                raise OSError("access denied")
+            return rename(path, target)
+
+        with tempfile.TemporaryDirectory() as directory:
+            destination = self.make_existing(directory)
+            with mock.patch.object(Path, "rename", fail_for_staged):
+                actions, errors = self.force_install(directory, ["codex"])
+            self.assertEqual(actions, ["FAILED " + str(destination)])
+            self.assertIn("access denied", errors[0])
+            self.assertEqual([path.name for path in destination.iterdir()], ["old.txt"])
+            self.assertEqual(list(destination.parent.iterdir()), [destination])
+
+    def test_failed_restore_keeps_and_reports_previous_skill(self):
+        rename = Path.rename
+
+        def fail_in_workspace(path, target):
+            if path.name in {"staged", "previous"}:
+                raise OSError("access denied")
+            return rename(path, target)
+
+        with tempfile.TemporaryDirectory() as directory:
+            destination = self.make_existing(directory)
+            with mock.patch.object(Path, "rename", fail_in_workspace):
+                _, errors = self.force_install(directory, ["codex"])
+            kept = Path(errors[0].split("previous skill kept at ")[1])
+            self.assertFalse(destination.exists())
+            self.assertEqual((kept / "old.txt").read_text(encoding="utf-8"), "old")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 import argparse
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -8,6 +9,31 @@ TARGETS = {
     "codex": (".agents", "skills"),
     "claude": (".claude", "skills"),
 }
+
+
+def install_skill(source, destination, destination_root):
+    destination_root.mkdir(parents=True, exist_ok=True)
+    if destination.exists() and (destination.is_symlink() or not destination.is_dir()):
+        raise NotADirectoryError("existing path is not a regular directory")
+    workspace = Path(tempfile.mkdtemp(prefix="." + destination.name + "-", dir=destination_root))
+    staged = workspace / "staged"
+    previous = workspace / "previous"
+    try:
+        shutil.copytree(source, staged)
+        if destination.exists():
+            destination.rename(previous)
+        try:
+            staged.rename(destination)
+        except OSError as exc:
+            if previous.exists():
+                try:
+                    previous.rename(destination)
+                except OSError as restore_exc:
+                    raise OSError(str(exc) + "; previous skill kept at " + str(previous)) from restore_exc
+            raise
+    finally:
+        if destination.exists() or not previous.exists():
+            shutil.rmtree(workspace, ignore_errors=True)
 
 
 def install_skills(skill_names, targets, scope, dest_root, home_root, dry_run, force, source_root=ROOT):
@@ -54,10 +80,7 @@ def install_skills(skill_names, targets, scope, dest_root, home_root, dry_run, f
             actions.append(action + str(destination))
             continue
         try:
-            destination_root.mkdir(parents=True, exist_ok=True)
-            if destination.exists():
-                shutil.rmtree(destination)
-            shutil.copytree(source, destination)
+            install_skill(source, destination, destination_root)
             actions.append("INSTALLED " + str(destination))
         except OSError as exc:
             errors.append("install failed for " + str(destination) + ": " + str(exc))
