@@ -28,6 +28,18 @@ CATALOG_HEADING_PATTERN = re.compile(r"^##\s+Skill catalo(?:g|gue)\s*$", re.IGNO
 CATALOG_NAME_PATTERN = re.compile(r"^`([a-z0-9-]{1,64})`$")
 CATALOG_LINK_PATTERN = re.compile(r"^\[([^\]]+)\]\(([^)\s]+)\)$")
 TABLE_SEPARATOR_PATTERN = re.compile(r"^:?-{3,}:?$")
+LIST_ITEM_PATTERN = re.compile(r"^(?:\d+[.)]|[-*])\s+(.+)$")
+WORD_PATTERN = re.compile(r"[A-Za-z0-9]")
+TRIGGER_SECTION_NAMES = {
+    "activation phrases": "activation",
+    "should activate": "activation",
+    "near misses": "near_misses",
+}
+TRIGGER_REQUIREMENTS = (
+    ("activation", 5, "activation phrases", "## Activation phrases or ## Should activate"),
+    ("near_misses", 3, "near misses", "## Near misses"),
+)
+MIN_EXAMPLE_CHARACTERS = 20
 
 
 def parse_frontmatter(text):
@@ -50,6 +62,45 @@ def parse_frontmatter(text):
     if set(values) != {"name", "description"}:
         return None, "frontmatter must contain exactly name and description"
     return values, None
+
+
+def parse_trigger_sections(text):
+    sections = {"activation": [], "near_misses": []}
+    current = None
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("#"):
+            current = TRIGGER_SECTION_NAMES.get(stripped.lstrip("#").strip().lower())
+            continue
+        if current is None:
+            continue
+        match = LIST_ITEM_PATTERN.match(stripped)
+        if match and WORD_PATTERN.search(match.group(1)):
+            sections[current].append(match.group(1).strip())
+    return sections
+
+
+def validate_trigger_tests(text):
+    sections = parse_trigger_sections(text)
+    errors = []
+    for key, minimum, label, heading in TRIGGER_REQUIREMENTS:
+        count = len(sections[key])
+        if count == 0:
+            errors.append("references/trigger-tests.md is missing the " + heading + " section")
+        elif count < minimum:
+            errors.append("references/trigger-tests.md needs at least " + str(minimum) + " " + label + ", found " + str(count))
+    return errors
+
+
+def has_substantive_example(text):
+    content = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or stripped.startswith("```"):
+            continue
+        content.append(stripped)
+    joined = " ".join(content)
+    return bool(WORD_PATTERN.search(joined)) and len(joined) >= MIN_EXAMPLE_CHARACTERS
 
 
 def validate_skill_dir(skill_dir):
@@ -91,6 +142,13 @@ def validate_skill_dir(skill_dir):
     for filename in required_refs:
         if not (skill_dir / "references" / filename).is_file():
             errors.append("missing references/" + filename)
+    trigger_file = skill_dir / "references" / "trigger-tests.md"
+    if trigger_file.is_file():
+        errors.extend(validate_trigger_tests(trigger_file.read_text(encoding="utf-8")))
+    for filename, label in (("example-input.md", "example input"), ("example-output.md", "example output")):
+        example_file = skill_dir / "references" / filename
+        if example_file.is_file() and not has_substantive_example(example_file.read_text(encoding="utf-8")):
+            errors.append("references/" + filename + " has no substantive " + label)
     markdown_files = list(skill_dir.rglob("*.md"))
     for markdown_file in markdown_files:
         body = markdown_file.read_text(encoding="utf-8")
