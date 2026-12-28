@@ -13,7 +13,7 @@ TARGETS = {
 
 def install_skill(source, destination, destination_root):
     destination_root.mkdir(parents=True, exist_ok=True)
-    if destination.exists() and (destination.is_symlink() or not destination.is_dir()):
+    if destination.is_symlink() or (destination.exists() and not destination.is_dir()):
         raise NotADirectoryError("existing path is not a regular directory")
     workspace = Path(tempfile.mkdtemp(prefix="." + destination.name + "-", dir=destination_root))
     staged = workspace / "staged"
@@ -63,7 +63,7 @@ def install_skills(skill_names, targets, scope, dest_root, home_root, dry_run, f
             ))
 
     if len(targets) > 1 and not force:
-        conflicts = [(source, destination, root) for source, destination, root in destinations if destination.exists()]
+        conflicts = [(source, destination, root) for source, destination, root in destinations if destination.exists() or destination.is_symlink()]
         if conflicts:
             for _, destination, _ in conflicts:
                 errors.append("refused existing skill: " + str(destination))
@@ -71,12 +71,12 @@ def install_skills(skill_names, targets, scope, dest_root, home_root, dry_run, f
             return actions, errors
 
     for source, destination, destination_root in destinations:
-        if destination.exists() and not force:
+        if (destination.exists() or destination.is_symlink()) and not force:
             errors.append("refused existing skill: " + str(destination))
             actions.append("REFUSED " + str(destination))
             continue
         if dry_run:
-            action = "WOULD-REPLACE " if destination.exists() else "WOULD-INSTALL "
+            action = "WOULD-REPLACE " if destination.exists() or destination.is_symlink() else "WOULD-INSTALL "
             actions.append(action + str(destination))
             continue
         try:

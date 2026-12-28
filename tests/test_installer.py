@@ -244,5 +244,33 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual((kept / "old.txt").read_text(encoding="utf-8"), "old")
 
 
+    def test_dangling_symlink_destinations_are_never_replaced(self):
+        for force in (False, True):
+            with self.subTest(force=force), tempfile.TemporaryDirectory() as directory:
+                source = self.make_source(directory)
+                destination = Path(directory) / ".agents" / "skills" / "pr-review-table"
+                destination.parent.mkdir(parents=True)
+                missing_target = Path(directory) / "missing-skill-target"
+                destination.symlink_to(missing_target, target_is_directory=True)
+
+                actions, errors = MODULE.install_skills(
+                    ["pr-review-table"], ["codex"], "repo",
+                    Path(directory), Path(directory), False, force, source_root=source,
+                )
+
+                self.assertTrue(destination.is_symlink())
+                self.assertFalse(missing_target.exists())
+                self.assertEqual(list(destination.parent.iterdir()), [destination])
+                if force:
+                    self.assertEqual(actions, ["FAILED " + str(destination)])
+                    self.assertEqual(
+                        errors,
+                        ["install failed for " + str(destination) + ": existing path is not a regular directory"],
+                    )
+                else:
+                    self.assertEqual(actions, ["REFUSED " + str(destination)])
+                    self.assertEqual(errors, ["refused existing skill: " + str(destination)])
+
+
 if __name__ == "__main__":
     unittest.main()
