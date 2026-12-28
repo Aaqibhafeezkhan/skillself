@@ -2,9 +2,13 @@ Skillself is a curated collection of 16 complete agent skills for real software 
 
 ## Compatibility
 
-OpenAI Codex: install skills into a repository or user `.agents/skills` directory.
+OpenAI Codex: install skills into a repository or user .agents/skills directory.
 
-Claude Code: install skills into a repository or user `.claude/skills` directory.
+Claude Code: install skills into a repository or user .claude/skills directory.
+
+## Documentation
+
+The browsable documentation source is maintained in [docs/](docs/index.md), including getting started, the complete skill catalogue, skill-authoring guidance, contribution and support information, and release policy. The site is ready for GitHub Pages from the main branch's /docs folder; a repository administrator must enable that source in Settings → Pages before the public site is available at [aaqibhafeezkhan.github.io/skillself](https://aaqibhafeezkhan.github.io/skillself/).
 
 ## Skill catalog
 
@@ -29,7 +33,7 @@ Claude Code: install skills into a repository or user `.claude/skills` directory
 
 ## Install
 
-Run the installer from the repository root. Add `--dry-run` to preview the destination and actions before copying files.
+Run the installer from the repository root. Add --dry-run to preview the destination and actions before copying files.
 
 Codex repository scope:
 
@@ -59,7 +63,7 @@ python3 scripts/install_skills.py --target claude --scope user
 python3 scripts/install_skills.py --target claude --scope user --dry-run
 ```
 
-Select a subset with `--skills pr-review-table,security-review`. The installer refuses to replace an existing skill directory unless `--force` is supplied.
+Select a subset with --skills pr-review-table,security-review. The installer refuses to replace an existing skill directory unless --force is supplied.
 
 ## Skill structure
 
@@ -74,7 +78,7 @@ skills/<skill-name>/
   scripts/
 ```
 
-The three standard reference files define activation phrases, a realistic input and the required output. Skill-specific reference files document detailed checklists and conventions. Only skills that require a deterministic utility include `scripts/`.
+The three standard reference files define activation phrases, a realistic input and the required output. Skill-specific reference files document detailed checklists and conventions. Only skills that require a deterministic utility include scripts/.
 
 ## Validate and test
 
@@ -83,6 +87,7 @@ Run both checks from the repository root:
 ```bash
 python3 scripts/validate_skills.py
 python3 -m unittest discover -s tests
+python3 scripts/check_docs_links.py
 ```
 
 The validator checks all 16 required folders, frontmatter, agent metadata, required references and their activation phrases, near misses and example content, links and named files. It also parses the Skill catalog table above and reports missing, duplicate, stale or malformed entries, links to non-existent folders and skill folders missing from the catalog, so the catalog must list every maintained skill exactly once with a link to its folder. The tests use Python's standard library and create fixtures in temporary directories.
@@ -98,34 +103,30 @@ python3 skills/log-triage/scripts/group_traces.py application.log
 
 The Dockerfile linter, secret scanner and DCO checker return a non-zero status when they find a problem. The trace grouper returns normalized groups in frequency order.
 
+The Validate skills workflow remains manual-only. The DCO sign-off workflow runs automatically for pull requests targeting main and checks the entire base-to-head commit range.
+
 ## How to add a skill
 
-1. Create `skills/<skill-name>/SKILL.md` with exactly `name` and `description` frontmatter keys.
-2. Add `agents/openai.yaml` with the interface display name and short description.
-3. Add the three required reference files: `references/trigger-tests.md` with `## Activation phrases` (at least five items) and `## Near misses` (at least three items), plus `references/example-input.md` and `references/example-output.md` with complete input/output content.
-4. Add only the reference files and scripts required by the skill, and link to them from `SKILL.md`.
+1. Create skills/<skill-name>/SKILL.md with exactly name and description frontmatter keys.
+2. Add agents/openai.yaml with the interface display name and short description.
+3. Add the three required reference files: references/trigger-tests.md with ## Activation phrases (at least five items) and ## Near misses (at least three items), plus references/example-input.md and references/example-output.md with complete input/output content.
+4. Add only the reference files and scripts required by the skill, and link to them from SKILL.md.
 5. Add the skill to the Skill catalog table with a link to its folder.
 6. Keep procedures numbered, ask for missing required inputs, state an exact output format and include three common mistakes to avoid.
 7. Run the validator, full test suite and every skill-specific utility against its documented input.
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing a skill or utility. Run the repository validator, unit tests, and the utilities affected by your change before opening a pull request.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing a skill or utility. Run the repository validator, unit tests, and the utilities affected by your change before opening a pull request. Every commit needs a matching DCO sign-off; the pull-request check validates the entire commit range.
 
-The GitHub Actions validator is **manual-only**. It does not run on pushes or pull requests. To run it, open **Actions → Validate skills → Run workflow** and select `main`.
+## Community
+
+Use [GitHub Discussions](https://github.com/Aaqibhafeezkhan/skillself/discussions) for usage questions, ideas and examples. Keep bug reports and actionable feature requests in [GitHub Issues](https://github.com/Aaqibhafeezkhan/skillself/issues). Read the [Code of Conduct](CODE_OF_CONDUCT.md) before participating.
 
 ## Security
 
-Report suspected vulnerabilities privately using the process in [SECURITY.md](SECURITY.md). Do not publish exploitable details in a public issue.
-
-## Community standards
-
-Participation in project issues and pull requests is governed by the [Code of Conduct](CODE_OF_CONDUCT.md).
-
-## Support
-
-For installation, usage, and troubleshooting guidance, read [SUPPORT.md](SUPPORT.md). Vulnerability reports belong in the private channel described by [SECURITY.md](SECURITY.md).
+Report suspected vulnerabilities privately using the process in SECURITY.md. Do not publish exploitable details in a public issue.
 
 ## License
 
-This repository is licensed under the MIT License. See [LICENSE](LICENSE).
+This repository is licensed under the MIT License. See LICENSE.

@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use Skillself in your work, please cite it using this metadata."
+title: "Skillself"
+version: "0.1.0-dev"
+license: MIT
+repository-code: "https://github.com/Aaqibhafeezkhan/skillself"
+url: "https://github.com/Aaqibhafeezkhan/skillself"
+authors:
+  - family-names: Khan
+    given-names: Aaqibhafeez
