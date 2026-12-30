@@ -1,0 +1,65 @@
+name: Publish Skillself release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Verify stable release metadata
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Dispatch this release workflow from main."
+            exit 1
+          fi
+
+          version="$(tr -d '\r\n' < VERSION)"
+          citation_version="$(sed -n 's/^version:[[:space:]]*"\([^"]*\)".*/\1/p' CITATION.cff | head -n 1)"
+
+          if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::VERSION must contain a stable X.Y.Z release version."
+            exit 1
+          fi
+
+          if [ "$citation_version" != "$version" ]; then
+            echo "::error::CITATION.cff version must match VERSION."
+            exit 1
+          fi
+
+          tag="v$version"
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            echo "::error::Tag $tag already exists."
+            exit 1
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::error::GitHub Release $tag already exists."
+            exit 1
+          fi
+
+          awk -v version="$version" '$0 == "## [" version "]" { found=1; next } /^## \[/ && found { exit } found { print }' CHANGELOG.md > "$RUNNER_TEMP/release-notes.md"
+          if [ ! -s "$RUNNER_TEMP/release-notes.md" ]; then
+            echo "::error::CHANGELOG.md must contain a non-empty ## [$version] section."
+            exit 1
+          fi
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Skillself v$VERSION" --notes-file "$RUNNER_TEMP/release-notes.md"

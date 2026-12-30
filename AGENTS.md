@@ -7,7 +7,7 @@ Maintain Skillself as a curated set of complete agent skills for real software d
 - `skills/`: the 16 maintained skills.
 - `scripts/`: validator, installer and deterministic audit utilities.
 - `tests/`: standard-library `unittest` coverage.
-- `.github/workflows/validate.yml`: the single validation workflow.
+- `.github/workflows/deploy.yml`: the single manual GitHub Release workflow.
 
 # Commands
 

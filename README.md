@@ -103,7 +103,7 @@ python3 skills/log-triage/scripts/group_traces.py application.log
 
 The Dockerfile linter, secret scanner and DCO checker return a non-zero status when they find a problem. The trace grouper returns normalized groups in frequency order.
 
-The Validate skills workflow remains manual-only. The DCO sign-off workflow runs automatically for pull requests targeting main and checks the entire base-to-head commit range.
+GitHub Actions has one manual-only release workflow at `.github/workflows/deploy.yml`. It publishes a GitHub Release only after the stable version, citation metadata, matching changelog section, and unused tag/release have been verified. It does not run the test suite; complete the release checklist in [Versioning and releases](docs/releasing.md) before dispatching it. Verify DCO locally with `python3 skills/commit-and-dco/scripts/check_signoff.py origin/main..HEAD`.
 
 ## How to add a skill
 
@@ -117,7 +117,7 @@ The Validate skills workflow remains manual-only. The DCO sign-off workflow runs
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing a skill or utility. Run the repository validator, unit tests, and the utilities affected by your change before opening a pull request. Every commit needs a matching DCO sign-off; the pull-request check validates the entire commit range.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing a skill or utility. Run the repository validator, unit tests, and the utilities affected by your change before opening a pull request. Every commit needs a matching DCO sign-off. Verify the full pull-request range locally with `python3 skills/commit-and-dco/scripts/check_signoff.py origin/main..HEAD` before opening a PR.
 
 ## Community
 

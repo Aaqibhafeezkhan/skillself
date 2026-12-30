@@ -5,7 +5,7 @@ title: Versioning and releases
 
 # Versioning and releases
 
-Skillself uses Semantic Versioning and a manually verified GitHub Release process. Release automation is not enabled.
+Skillself uses Semantic Versioning and a manually dispatched GitHub Release workflow. The workflow publishes the existing source repository as a versioned GitHub Release and relies on GitHub's generated source archives.
 
 ## Version source of truth
 
@@ -29,8 +29,8 @@ Maintain CHANGELOG.md with an [Unreleased] section and the categories Added, Cha
 4. Run python3 scripts/check_docs_links.py.
 5. Update CHANGELOG.md, then update VERSION and the matching CITATION.cff value.
 6. Verify the repository license, citation metadata, documentation, and compatibility claims.
-7. Create an annotated tag named vX.Y.Z, then push the tag.
-8. Publish a GitHub Release from that tag using the matching changelog entries.
-9. Verify the published release page and GitHub's citation interface.
+7. Confirm that VERSION and CITATION.cff contain the stable X.Y.Z value and CHANGELOG.md has a matching `## [X.Y.Z]` section.
+8. Open **Actions → Publish Skillself release → Run workflow** on `main` and dispatch the release.
+9. Verify the published `vX.Y.Z` GitHub Release and GitHub's citation interface.
 
-Do not create a tag or publish a release until the release contents and validation results have been reviewed. Keep release creation manual so maintainers can verify the exact contents first.
+The workflow rejects development/prerelease versions, mismatched VERSION and CITATION.cff values, a missing versioned changelog section, and a tag or release that already exists. Complete the validation checklist and review the release contents before manually dispatching it. The workflow does not run the validator, test suite, or skill-specific utilities.

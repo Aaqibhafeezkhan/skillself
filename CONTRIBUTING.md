@@ -16,7 +16,7 @@ Run python3 scripts/validate_skills.py and python3 -m unittest discover -s tests
 
 Use type(scope): imperative subject with a subject shorter than 72 characters. Explain why the change is needed in the body. End every commit with a Signed-off-by trailer whose name and email exactly match the commit author.
 
-The DCO pull-request check verifies every commit introduced by the PR, including merge commits. It uses the full commit history to compare the PR base and head. To run the same check locally after fetching the base branch:
+Verify every commit introduced by the pull request, including merge commits, before opening it. After fetching the base branch, run:
 
 ```bash
 python3 skills/commit-and-dco/scripts/check_signoff.py origin/main..HEAD
