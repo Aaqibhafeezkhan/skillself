@@ -1,4 +1,5 @@
 import importlib.util
+import os
 import sys
 import tempfile
 import unittest
@@ -270,6 +271,136 @@ class InstallerTests(unittest.TestCase):
                 else:
                     self.assertEqual(actions, ["REFUSED " + str(destination)])
                     self.assertEqual(errors, ["refused existing skill: " + str(destination)])
+
+    def assert_existing_preserved(self, destination):
+        self.assertEqual([path.name for path in destination.iterdir()], ["old.txt"])
+        self.assertEqual((destination / "old.txt").read_text(encoding="utf-8"), "old")
+        self.assertEqual(list(destination.parent.iterdir()), [destination])
+
+    def test_external_file_symlink_is_rejected_and_preserves_existing_skill(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = self.make_source(directory)
+            destination = self.make_existing(directory)
+            skill = source / "skills" / "pr-review-table"
+            references = skill / "references"
+            references.mkdir()
+            outside = Path(directory) / "private-notes.txt"
+            outside.write_text("outside content", encoding="utf-8")
+            link = references / "stolen.txt"
+            link.symlink_to(Path(os.path.relpath(outside, references)))
+
+            actions, errors = MODULE.install_skills(
+                ["pr-review-table"], ["codex"], "repo",
+                Path(directory), Path(directory), False, True, source_root=source,
+            )
+
+            self.assertEqual(actions, ["FAILED " + str(destination)])
+            self.assertEqual(len(errors), 1)
+            self.assertIn("source symlink", errors[0])
+            self.assertIn(str(Path("references") / "stolen.txt"), errors[0])
+            self.assert_existing_preserved(destination)
+
+    def test_internal_file_symlink_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = self.make_source(directory)
+            destination = self.make_existing(directory)
+            skill = source / "skills" / "pr-review-table"
+            (skill / "skill-copy.md").symlink_to("SKILL.md")
+
+            actions, errors = MODULE.install_skills(
+                ["pr-review-table"], ["codex"], "repo",
+                Path(directory), Path(directory), False, True, source_root=source,
+            )
+
+            self.assertEqual(actions, ["FAILED " + str(destination)])
+            self.assertEqual(len(errors), 1)
+            self.assertIn("source symlink", errors[0])
+            self.assertIn("skill-copy.md", errors[0])
+            self.assert_existing_preserved(destination)
+
+    def test_dangling_source_symlink_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = self.make_source(directory)
+            destination = self.make_existing(directory)
+            skill = source / "skills" / "pr-review-table"
+            (skill / "missing-link").symlink_to("../missing-target")
+
+            actions, errors = MODULE.install_skills(
+                ["pr-review-table"], ["codex"], "repo",
+                Path(directory), Path(directory), False, True, source_root=source,
+            )
+
+            self.assertEqual(actions, ["FAILED " + str(destination)])
+            self.assertEqual(len(errors), 1)
+            self.assertIn("source symlink", errors[0])
+            self.assertIn("missing-link", errors[0])
+            self.assert_existing_preserved(destination)
+
+    def test_external_directory_symlink_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = self.make_source(directory)
+            destination = self.make_existing(directory)
+            skill = source / "skills" / "pr-review-table"
+            outside_dir = Path(directory) / "outside-dir"
+            outside_dir.mkdir()
+            (outside_dir / "notes.txt").write_text("outside notes", encoding="utf-8")
+            (skill / "linked-dir").symlink_to(Path(os.path.relpath(outside_dir, skill)), target_is_directory=True)
+
+            actions, errors = MODULE.install_skills(
+                ["pr-review-table"], ["codex"], "repo",
+                Path(directory), Path(directory), False, True, source_root=source,
+            )
+
+            self.assertEqual(actions, ["FAILED " + str(destination)])
+            self.assertEqual(len(errors), 1)
+            self.assertIn("source symlink", errors[0])
+            self.assertIn("linked-dir", errors[0])
+            self.assert_existing_preserved(destination)
+
+    def test_internal_directory_symlink_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = self.make_source(directory)
+            destination = self.make_existing(directory)
+            skill = source / "skills" / "pr-review-table"
+            references = skill / "references"
+            references.mkdir()
+            (references / "guide.md").write_text("guide", encoding="utf-8")
+            (skill / "internal-dir").symlink_to("references", target_is_directory=True)
+
+            actions, errors = MODULE.install_skills(
+                ["pr-review-table"], ["codex"], "repo",
+                Path(directory), Path(directory), False, True, source_root=source,
+            )
+
+            self.assertEqual(actions, ["FAILED " + str(destination)])
+            self.assertEqual(len(errors), 1)
+            self.assertIn("source symlink", errors[0])
+            self.assertIn("internal-dir", errors[0])
+            self.assert_existing_preserved(destination)
+
+    def test_source_symlinks_change_no_existing_target_installation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = self.make_source(directory)
+            codex = self.make_existing(directory, ".agents")
+            claude = self.make_existing(directory, ".claude")
+            skill = source / "skills" / "pr-review-table"
+            outside = Path(directory) / "outside.txt"
+            outside.write_text("outside", encoding="utf-8")
+            (skill / "outside-link.txt").symlink_to(outside)
+
+            actions, errors = MODULE.install_skills(
+                ["pr-review-table"], ["codex", "claude"], "repo",
+                Path(directory), Path(directory), False, True, source_root=source,
+            )
+
+            self.assertEqual(actions, ["FAILED " + str(codex), "FAILED " + str(claude)])
+            self.assertEqual(len(errors), 2)
+            self.assertIn("source symlink", errors[0])
+            self.assertIn("source symlink", errors[1])
+            self.assertIn("outside-link.txt", errors[0])
+            self.assertIn("outside-link.txt", errors[1])
+            self.assert_existing_preserved(codex)
+            self.assert_existing_preserved(claude)
 
 
 if __name__ == "__main__":
