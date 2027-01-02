@@ -1,4 +1,5 @@
 import argparse
+import os
 import shutil
 import sys
 import tempfile
@@ -11,7 +12,23 @@ TARGETS = {
 }
 
 
+def validate_source_tree(source):
+    if source.is_symlink():
+        raise OSError("source skill is a symlink: " + source.name)
+    root = source.resolve()
+    for current, dirnames, filenames in os.walk(source, followlinks=False):
+        dirnames.sort()
+        for name in sorted(dirnames + filenames):
+            candidate = Path(current) / name
+            relative = candidate.relative_to(source)
+            if candidate.is_symlink():
+                raise OSError("source symlink is not allowed: " + str(relative))
+            if not candidate.resolve().is_relative_to(root):
+                raise OSError("source path escapes skill directory: " + str(relative))
+
+
 def install_skill(source, destination, destination_root):
+    validate_source_tree(source)
     destination_root.mkdir(parents=True, exist_ok=True)
     if destination.is_symlink() or (destination.exists() and not destination.is_dir()):
         raise NotADirectoryError("existing path is not a regular directory")
